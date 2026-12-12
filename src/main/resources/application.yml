@@ -12,12 +12,10 @@ spring:
     driver-class-name: org.postgresql.Driver
 
   jpa:
-    open-in-view: false
     hibernate:
       ddl-auto: validate
-    properties:
-      hibernate:
-        format_sql: true
+    open-in-view: false
+    show-sql: false
 
   flyway:
     enabled: true
@@ -36,10 +34,13 @@ spring:
     consumer:
       group-id: bepro-disbursal-group
       auto-offset-reset: earliest
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       properties:
-        spring.json.trusted.packages: "org.example.dto.*"
+        spring.deserializer.key.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.trusted.packages: "org.example.dto"
+        spring.json.value.default.type: org.example.dto.DisbursalEvent
 
 management:
   endpoints:
@@ -49,13 +50,16 @@ management:
   endpoint:
     health:
       show-details: always
+  health:
+    circuitbreakers:
+      enabled: true
 
 app:
-  webhook:
-    hmac-secret: "super-secret-partner-signing-key-2026"
   kafka:
     topics:
-      disbursal-events: "disbursal.events"
+      disbursal-events: disbursal.events
+  webhook:
+    hmac-secret: super-secret-partner-signing-key-2026
 
 resilience4j:
   circuitbreaker:
